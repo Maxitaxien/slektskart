@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-client = TestClient(app)
+client = TestClient(app, base_url="https://testserver")
 
 def test_correct_credentials():
     response = client.post(
@@ -26,11 +26,17 @@ def test_correct_credentials():
 
     assert response.status_code == 200
 
-    body = response.json()
+    assert response.json() == {"message": "Login successful"}
 
-    assert body["token_type"] == "bearer"
-    assert isinstance(body["access_token"], str)
-    assert body["access_token"]
+    access_token = response.cookies.get("access_token")
+    assert isinstance(access_token, str)
+    assert access_token
+
+    set_cookie = response.headers["set-cookie"].lower()
+    assert "httponly" in set_cookie
+    assert "samesite=lax" in set_cookie
+    assert "path=/" in set_cookie
+    assert "max-age=" in set_cookie
 
 def test_incorrect_credentials():
     response = client.post(
@@ -53,6 +59,7 @@ def test_incorrect_credentials():
     )
 
     assert response.status_code == 401
+    assert "access_token" not in response.cookies
 
     response = client.post(
         "/api/auth/login",
@@ -63,3 +70,4 @@ def test_incorrect_credentials():
     )
 
     assert response.status_code == 401
+    assert "access_token" not in response.cookies

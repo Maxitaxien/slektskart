@@ -1,4 +1,5 @@
 import { api } from "./client";
+import type { User } from "../types";
 
 interface UserCreate {
   email: string;
@@ -9,8 +10,9 @@ interface UserCreate {
 export async function handleLogin(
   email: string,
   password: string,
-): Promise<boolean> {
-  const response: Response = await api("/api/auth/login", {
+): Promise<void> {
+  // call throws error if login is unsuccessful, so the result of a successful call is not important
+  await api("/api/auth/login", {
     method: "POST",
     credentials: "include",
     headers: {
@@ -21,8 +23,6 @@ export async function handleLogin(
       password,
     }),
   });
-
-  return response.ok;
 }
 
 export async function handleRegister(
@@ -40,5 +40,15 @@ export async function handleRegister(
       password,
       display_name: displayName,
     }),
+  });
+}
+
+export async function getUser(): Promise<User> {
+  return await api("/api/auth/me", {
+    method: "GET",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
   });
 }

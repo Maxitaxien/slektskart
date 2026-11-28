@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-client = TestClient(app)
+client = TestClient(app, base_url="https://testserver")
 
 def test_get_current_user():
     response = client.post(
@@ -26,15 +26,7 @@ def test_get_current_user():
 
     assert response.status_code == 200
 
-    body = response.json()
-    token = body["access_token"]
-
-    response = client.get(
-        "/api/auth/me",
-        headers = {
-            "Authorization": f"Bearer {token}"
-        }
-    )
+    response = client.get("/api/auth/me")
 
     assert response.status_code == 200
 
@@ -47,12 +39,15 @@ def test_get_current_user():
     assert "password" not in body
     assert "password_hash" not in body
 
-    # once again with invalid token:
-    response = client.get(
-        "/api/auth/me",
-        headers = {
-            "Authorization": f"Bearer INVALID"
-        }
-    )
+    # Once again with an invalid token cookie.
+    client.cookies.clear()
+    client.cookies.set("access_token", "INVALID")
+    response = client.get("/api/auth/me")
+
+    assert response.status_code == 401
+
+    # A missing token cookie should also be rejected.
+    client.cookies.clear()
+    response = client.get("/api/auth/me")
 
     assert response.status_code == 401

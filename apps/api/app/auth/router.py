@@ -18,7 +18,11 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 load_dotenv()
 
-SECURE_TOKEN_COOKIE = bool(os.getenv("SECURE_TOKEN_COOKIE", True))
+raw_secure_cookie = os.getenv("SECURE_TOKEN_COOKIE", "true").strip().lower()
+if raw_secure_cookie not in {"true", "false"}:
+    raise RuntimeError("SECURE_TOKEN_COOKIE must be 'true' or 'false'")
+SECURE_TOKEN_COOKIE = raw_secure_cookie == "true"
+
 MAX_AGE = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")) * 60 # convert to seconds for max_age
 
 

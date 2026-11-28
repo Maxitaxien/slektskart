@@ -6,7 +6,11 @@ import { handleLogin } from "../../api/auth";
 import type { LoginErrorCode } from "../../error-codes/login-errors";
 import { LOGIN_ERROR_KEYS } from "../../error-codes/login-errors";
 
-export default function LoginForm({ onSuccess }: { onSuccess: () => void }) {
+export default function LoginForm({
+  onSuccess,
+}: {
+  onSuccess: () => void | Promise<void>;
+}) {
   const { t } = useTranslation("auth");
 
   const [email, setEmail] = useState("");
