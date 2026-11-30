@@ -1,6 +1,8 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 import type { ReactNode, Dispatch, SetStateAction } from "react";
 import type { User } from "../types";
+import { getUser } from "../api/auth";
+import { ApiError } from "../api/client";
 
 type AuthContextType = {
   user: User | null;
@@ -13,7 +15,26 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function restoreUser() {
+      try {
+        const restoredUser = await getUser();
+        setUser(restoredUser);
+      } catch (error: unknown) {
+        if (error instanceof ApiError) {
+          console.log(error.status);
+        } else {
+          console.error(error);
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    void restoreUser();
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, setUser, loading, setLoading }}>
